@@ -4,6 +4,10 @@ A FastAPI app for drafting and revising Word documents through chat. Describe th
 
 The app uses LangGraph to run the drafting workflow, SQLite to save conversation state, and python-docx to generate Word files. The web interface uses Jinja2 and vanilla JavaScript.
 
+## What this project does
+
+Use the agent to turn a short brief or rough notes into an editable Word document. It can draft project plans, meeting minutes, proposals, reports, and standard operating procedures. In the browser, you can see which tasks the agent completed, which sections it drafted, and which issues its review flagged. You can ask for changes in the same conversation before exporting the draft.
+
 ## Run locally
 
 Create a virtual environment from the repository root and install the dependencies.
@@ -24,9 +28,14 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Create a `.env` file in the repository root, or update the existing one. Replace the placeholder with your Groq API key. Set `GEMINI_API_KEY` if you want the optional Gemini fallback.
+Create or update `.env` in the repository root. Generate an API signing secret and paste the output into `JWT_SECRET`. Add your Groq API key and, optionally, a Gemini fallback key.
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
 
 ```dotenv
+JWT_SECRET=replace_with_generated_secret
 GROQ_API_KEY=your_groq_api_key_here
 # GEMINI_API_KEY=your_gemini_api_key_here
 ```
@@ -39,19 +48,26 @@ Open <http://127.0.0.1:8000> for the chat interface or <http://127.0.0.1:8000/do
 
 ## API authentication
 
-Generate a signing secret with `python -c "import secrets; print(secrets.token_urlsafe(32))"` and add the output to the server's `.env` as `JWT_SECRET`. Restart the server. Keep the signing secret on the server and issue an eight-hour operator token from the activated environment.
+Issue an eight-hour operator token from the activated environment on the server. Clients use the issued token. Keep `JWT_SECRET` on the server.
 
 ```bash
 python -m app.auth
 ```
 
-Paste the token into the browser's **API access token** field, or send it in the `Authorization: Bearer <token>` header. Operator tokens grant access to the same drafts and downloads. The chat page, API documentation, and health endpoint are public. Chat, finalization, and document downloads require authentication.
+Paste the token into the browser's **API access token** field, or send it in the `Authorization: Bearer <token>` header. Operator tokens grant access to the same drafts and downloads. The chat page, API documentation, and health endpoint are public. In the interactive API docs, select **Authorize** and enter the token. Generate a fresh token when it expires.
 
-## Draft and export a document
+## Usage
 
-1. Describe the document, its audience, and any required sections. For example, ask for a three-month website redesign plan with milestones, owners, and risks.
-2. Review the task statuses, section headings, and any open review issues. Ask for changes in the same conversation.
-3. Select **Finalize**, then use the download link. Select **New conversation** to start a separate draft.
+For example, here's how to create a website redesign plan in the browser.
+
+1. Open <http://127.0.0.1:8000> and paste your issued token into **API access token**.
+2. Send this prompt in the chat.
+
+   > Draft a three-month website redesign plan for the product team. Include objectives, milestones, owners, and a risk table. Use role names for owners where names are missing.
+
+3. Check the task statuses, section headings, and review issues. To revise the draft, send a follow-up such as “Add an accessibility review before launch and assign it to the design lead.”
+4. Select **Finalize to Word**, then **Download Word document**. Open the downloaded `.docx` in Word to review or edit it.
+5. Select **New conversation** when you're ready to start a separate draft.
 
 LangGraph classifies the request and plans a list of tasks for new drafts and revisions. Each task updates the structured draft. The review step combines rule-based checks with model feedback and can schedule additional revisions within the configured limit. Finalization converts the draft to Word with support for headings, paragraphs, lists, and tables.
 
@@ -82,16 +98,17 @@ Groq runs first. If retries are exhausted for a transient error such as a timeou
 
 ## API
 
-| Method | Path | Purpose |
-| --- | --- | --- |
-| `POST` | `/agent` | Start or continue a conversation, or finalize its draft. |
-| `GET` | `/documents/{filename}` | Download a generated Word document. |
-| `GET` | `/health` | Check server status and whether provider keys are configured. |
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/agent` | Bearer token | Start or continue a conversation, or finalize its draft. |
+| `GET` | `/documents/{filename}` | Bearer token | Download a generated Word document. |
+| `GET` | `/health` | Public | Check server status and whether provider keys are configured. |
 
-Set `TOKEN` to an issued access token and start a draft with a chat request.
+On the server, issue a token and start a draft. The examples below use Bash.
 
 ```bash
-curl -s http://127.0.0.1:8000/agent \
+TOKEN="$(python -m app.auth)"
+curl -sS http://127.0.0.1:8000/agent \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"request":"Create a three-month website redesign plan with milestones and risks."}'
@@ -100,7 +117,7 @@ curl -s http://127.0.0.1:8000/agent \
 Use the returned `session_id` in later chat requests and when finalizing. Replace the example ID below with the value from the response.
 
 ```bash
-curl -s http://127.0.0.1:8000/agent \
+curl -sS http://127.0.0.1:8000/agent \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"session_id":"replace_with_session_id","action":"finalize"}'
@@ -108,4 +125,20 @@ curl -s http://127.0.0.1:8000/agent \
 
 Responses include `response`, `session_id`, `status`, `todos`, `can_finalize`, `trace`, `sections`, `revision_count`, and `review_issues`. After export, `document` contains the filename and download URL.
 
-If a drafting request returns HTTP 503 with a missing-key message, set `GROQ_API_KEY` and restart. The health endpoint reports configuration presence. A drafting request checks whether the provider accepts the configured key and model.
+Download the export using the relative path from `document.download_url`.
+
+```bash
+curl --fail --show-error \
+  -H "Authorization: Bearer $TOKEN" \
+  -o draft.docx "http://127.0.0.1:8000/documents/replace_with_filename.docx"
+```
+
+## Troubleshooting
+
+| Response | What to check |
+| --- | --- |
+| HTTP 401 | Supply a valid bearer token. Issue a fresh one if the token expired or the signing secret changed. |
+| HTTP 503 with an authentication configuration error | Set `JWT_SECRET` to a generated secret of at least 32 bytes and restart. |
+| HTTP 503 with a missing Groq key error | Set `GROQ_API_KEY` and restart. |
+
+`/health` reports whether provider keys are configured. A drafting request checks whether the provider accepts the configured key and model.
