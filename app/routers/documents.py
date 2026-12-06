@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse
 
+from app.auth import require_token
 from app.tools.document_generator import DOCX_MIME, DocumentGenerationError, resolve_output_path
 
-router = APIRouter(tags=["documents"])
+router = APIRouter(tags=["documents"], dependencies=[Depends(require_token)])
 
 
 @router.get("/documents/{filename}")

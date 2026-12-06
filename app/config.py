@@ -43,6 +43,7 @@ def _path(name: str, default: str) -> Path:
 @dataclass(frozen=True)
 class Settings:
     # repr=False keeps credentials out of logs and tracebacks.
+    jwt_secret: str = field(default="", repr=False)
     groq_api_key: str | None = field(default=None, repr=False)
     gemini_api_key: str | None = field(default=None, repr=False)
     groq_model: str = "llama-3.3-70b-versatile"
@@ -69,6 +70,7 @@ class Settings:
 @lru_cache(maxsize=1)
 def get_settings() -> Settings:
     return Settings(
+        jwt_secret=os.getenv("JWT_SECRET", "").strip(),
         groq_api_key=_key("GROQ_API_KEY"),
         gemini_api_key=_key("GEMINI_API_KEY"),
         groq_model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile").strip() or "llama-3.3-70b-versatile",

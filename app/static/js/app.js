@@ -149,7 +149,21 @@
     els.docCard.appendChild(make("div", "muted", Math.max(1, Math.round(doc.size_bytes / 1024)) + " KB"));
     const link = make("a", "download", "Download Word document");
     link.href = doc.download_url;
-    link.setAttribute("download", doc.filename);
+    link.addEventListener("click", async (event) => {
+      event.preventDefault();
+      try {
+        const res = await fetch(doc.download_url, { headers: authHeaders() });
+        if (!res.ok) throw new Error(await apiError(res));
+        const url = URL.createObjectURL(await res.blob());
+        const download = document.createElement("a");
+        download.href = url;
+        download.download = doc.filename;
+        download.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) {
+        showBanner("error", err.message || "Could not download the document.");
+      }
+    });
     els.docCard.appendChild(link);
   }
 
@@ -180,20 +194,26 @@
   }
 
   // ---- API -------------------------------------------------------------
+  function authHeaders() {
+    const token = $("api-token").value.trim();
+    if (!token) throw new Error("Enter your API access token.");
+    return { Authorization: "Bearer " + token };
+  }
+
+  async function apiError(res) {
+    const data = await res.json().catch(() => null);
+    if (Array.isArray(data?.detail)) return "The request was not valid. Check your message and try again.";
+    return data?.detail || "The server returned an error (" + res.status + ").";
+  }
+
   async function callAgent(request, action) {
     const res = await fetch("/agent", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...authHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({ request, session_id: sessionId, action }),
     });
-    let data = null;
-    try { data = await res.json(); } catch (_) { /* non-JSON error body */ }
-    if (!res.ok) {
-      let detail = data && data.detail;
-      if (Array.isArray(detail)) detail = "The request was not valid. Check your message and try again.";
-      throw new Error(detail || "The server returned an error (" + res.status + ").");
-    }
-    return data;
+    if (!res.ok) throw new Error(await apiError(res));
+    return res.json();
   }
 
   async function run(request, action) {

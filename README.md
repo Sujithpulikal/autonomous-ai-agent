@@ -37,6 +37,16 @@ python -m uvicorn app.main:app --reload
 
 Open <http://127.0.0.1:8000> for the chat interface or <http://127.0.0.1:8000/docs> for the interactive API documentation. You can also start the app with `python run.py` in the activated environment, `bash run.sh` on Linux or macOS, or `.\run.bat` on Windows.
 
+## API authentication
+
+Generate a signing secret with `python -c "import secrets; print(secrets.token_urlsafe(32))"` and add the output to the server's `.env` as `JWT_SECRET`. Restart the server. Keep the signing secret on the server and issue an eight-hour operator token from the activated environment.
+
+```bash
+python -m app.auth
+```
+
+Paste the token into the browser's **API access token** field, or send it in the `Authorization: Bearer <token>` header. Operator tokens grant access to the same drafts and downloads. The chat page, API documentation, and health endpoint are public. Chat, finalization, and document downloads require authentication.
+
 ## Draft and export a document
 
 1. Describe the document, its audience, and any required sections. For example, ask for a three-month website redesign plan with milestones, owners, and risks.
@@ -53,6 +63,7 @@ Restart the server after changing environment settings. Relative storage paths r
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `JWT_SECRET` | Unset | Signing secret for API authentication, at least 32 bytes. |
 | `GROQ_API_KEY` | Required for drafting | Authenticates with the primary model provider. |
 | `GEMINI_API_KEY` | Unset | Enables the optional fallback provider. |
 | `GROQ_MODEL` | `llama-3.3-70b-versatile` | Primary model ID. |
@@ -77,10 +88,11 @@ Groq runs first. If retries are exhausted for a transient error such as a timeou
 | `GET` | `/documents/{filename}` | Download a generated Word document. |
 | `GET` | `/health` | Check server status and whether provider keys are configured. |
 
-Start a draft with a chat request.
+Set `TOKEN` to an issued access token and start a draft with a chat request.
 
 ```bash
 curl -s http://127.0.0.1:8000/agent \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"request":"Create a three-month website redesign plan with milestones and risks."}'
 ```
@@ -89,6 +101,7 @@ Use the returned `session_id` in later chat requests and when finalizing. Replac
 
 ```bash
 curl -s http://127.0.0.1:8000/agent \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"session_id":"replace_with_session_id","action":"finalize"}'
 ```

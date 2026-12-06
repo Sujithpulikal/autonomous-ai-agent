@@ -10,3 +10,4 @@ aiosqlite>=0.20
 langchain-core>=0.3
 langchain-groq>=0.2
 langchain-google-genai>=2.0
+PyJWT>=2.10,<3

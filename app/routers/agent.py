@@ -2,11 +2,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
+from app.auth import require_token
 from app.memory import is_valid_session_id
 from app.schemas import AgentRequest, AgentResponse, SessionResponse
 from app.services.agent_service import AgentService, ServiceConfigError
 
-router = APIRouter(tags=["agent"])
+router = APIRouter(tags=["agent"], dependencies=[Depends(require_token)])
 
 
 def get_service(request: Request) -> AgentService:
