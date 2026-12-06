@@ -6,7 +6,7 @@ The app uses LangGraph to run the drafting workflow, SQLite to save conversation
 
 ## Front page
 
-![Document Agent front page with an API token field, starter prompts, and the document composer](docs/images/document-agent.png)
+![Document Agent front page with starter prompts and the document composer](docs/images/document-agent.png)
 
 ## What this project does
 
@@ -50,7 +50,12 @@ python -m uvicorn app.main:app --reload
 
 Open <http://127.0.0.1:8000> for the chat interface or <http://127.0.0.1:8000/docs> for the interactive API documentation. You can also start the app with `python run.py` in the activated environment, `bash run.sh` on Linux or macOS, or `.\run.bat` on Windows.
 
-## API authentication
+## Authentication
+
+When you open the app directly on localhost, the backend issues an eight-hour JWT in an HTTP-only cookie. The browser sends it automatically for chat, finalization, and downloads. Reload the page to renew the cookie.
+
+Automatic browser sessions are limited to direct loopback requests. Remote API clients authenticate with a bearer token.
+
 
 Issue an eight-hour operator token from the activated environment on the server. Clients use the issued token. Keep `JWT_SECRET` on the server.
 
@@ -58,13 +63,13 @@ Issue an eight-hour operator token from the activated environment on the server.
 python -m app.auth
 ```
 
-Paste the token into the browser's **API access token** field, or send it in the `Authorization: Bearer <token>` header. Operator tokens grant access to the same drafts and downloads. The chat page, API documentation, and health endpoint are public. In the interactive API docs, select **Authorize** and enter the token. Generate a fresh token when it expires.
+Send the token in the `Authorization: Bearer <token>` header. Operator tokens grant access to the same drafts and downloads. The chat page, API documentation, and health endpoint are public. In the interactive API docs, select **Authorize** and enter the token. Generate a fresh token when it expires.
 
 ## Usage
 
 For example, here's how to create a website redesign plan in the browser.
 
-1. Open <http://127.0.0.1:8000> and paste your issued token into **API access token**.
+1. Open <http://127.0.0.1:8000> in your browser.
 2. Send this prompt in the chat.
 
    > Draft a three-month website redesign plan for the product team. Include objectives, milestones, owners, and a risk table. Use role names for owners where names are missing.
@@ -104,8 +109,8 @@ Groq runs first. If retries are exhausted for a transient error such as a timeou
 
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
-| `POST` | `/agent` | Bearer token | Start or continue a conversation, or finalize its draft. |
-| `GET` | `/documents/{filename}` | Bearer token | Download a generated Word document. |
+| `POST` | `/agent` | Local browser cookie or bearer token | Start or continue a conversation, or finalize its draft. |
+| `GET` | `/documents/{filename}` | Local browser cookie or bearer token | Download a generated Word document. |
 | `GET` | `/health` | Public | Check server status and whether provider keys are configured. |
 
 On the server, issue a token and start a draft. The examples below use Bash.
@@ -141,7 +146,7 @@ curl --fail --show-error \
 
 | Response | What to check |
 | --- | --- |
-| HTTP 401 | Supply a valid bearer token. Issue a fresh one if the token expired or the signing secret changed. |
+| HTTP 401 | Reload the local browser app to renew its cookie. API clients can issue a fresh bearer token. |
 | HTTP 503 with an authentication configuration error | Set `JWT_SECRET` to a generated secret of at least 32 bytes and restart. |
 | HTTP 503 with a missing Groq key error | Set `GROQ_API_KEY` and restart. |
 
