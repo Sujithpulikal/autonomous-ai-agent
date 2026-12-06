@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} - draft Word documents{% endblock %}
+{% block body %}
+<header class="topbar">
+  <div class="brand">
+    <h1>{{ app_name }}</h1>
+    <p>Describe a document. The agent plans it, drafts it, checks its own work, then exports Word.</p>
+  </div>
+  <div class="session">
+    <span class="session-label">Session <code id="session-label">not started</code></span>
+    <button type="button" id="new-chat" class="btn ghost">New conversation</button>
+  </div>
+</header>
+
+<div id="banner" class="banner" role="status" hidden></div>
+
+<main class="layout">
+  <section class="chat" aria-label="Conversation">
+    <div id="messages" class="messages" aria-live="polite">
+      <div class="msg assistant intro">
+        <h2 class="intro-title">What should we write?</h2>
+        <p>Proposals, meeting minutes, project plans, reports, technical designs, SOPs and product specs all work. Mention the audience and any sections you need.</p>
+        <div class="starters">
+          <button type="button" class="starter" data-prompt="Project plan for migrating our on-prem database to the cloud over 6 months">
+            <span class="starter-title">Project plan</span>
+            <span class="starter-desc">Migrating our on-prem database to the cloud over 6 months</span>
+          </button>
+          <button type="button" class="starter" data-prompt="Minutes for today's product sync with action items and owners">
+            <span class="starter-title">Meeting minutes</span>
+            <span class="starter-desc">Today's product sync with action items and owners</span>
+          </button>
+          <button type="button" class="starter" data-prompt="SOP for onboarding a new support agent in their first week">
+            <span class="starter-title">SOP</span>
+            <span class="starter-desc">Onboarding a new support agent in their first week</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <form id="composer" class="composer" autocomplete="off">
+      <label for="input" class="sr-only">Message</label>
+      <textarea id="input" rows="2" maxlength="6000" placeholder="Describe the document, or ask for a change to the current draft."></textarea>
+      <div class="composer-actions">
+        <button type="button" id="finalize-btn" class="btn secondary" disabled>Finalize to Word</button>
+        <div class="composer-right">
+          <span class="hint">Enter to send, Shift+Enter for a new line</span>
+          <button type="submit" id="send-btn" class="btn primary">Send</button>
+        </div>
+      </div>
+    </form>
+  </section>
+
+  <aside class="sidebar" aria-label="Agent progress">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Workflow</h2>
+        <span id="status-badge" class="badge idle">Idle</span>
+      </div>
+      <ol id="trace" class="trace"></ol>
+      <p id="revision-note" class="muted" hidden></p>
+    </section>
+
+    <section class="panel">
+      <h2>Task list</h2>
+      <ul id="todo-list" class="todos">
+        <li class="muted empty">Tasks appear here once the agent has planned your document.</li>
+      </ul>
+    </section>
+
+    <section class="panel">
+      <h2>Draft</h2>
+      <ul id="section-list" class="sections"><li class="muted empty">No sections yet.</li></ul>
+      <div id="review-box" class="review" hidden>
+        <h3>Open review points</h3>
+        <ul id="review-list"></ul>
+      </div>
+    </section>
+
+    <section class="panel" id="doc-panel">
+      <h2>Word document</h2>
+      <div id="doc-card" class="doc-card"><p class="muted">Finalize the draft to create a downloadable .docx.</p></div>
+    </section>
+  </aside>
+</main>
+{% endblock %}
