@@ -4,6 +4,10 @@ A FastAPI app for drafting and revising Word documents through chat. Describe th
 
 The app uses LangGraph to run the drafting workflow, SQLite to save conversation state, and python-docx to generate Word files. The web interface uses Jinja2 and vanilla JavaScript.
 
+## Front page
+
+![Document Agent front page with an API token field, starter prompts, and the document composer](docs/images/document-agent.png)
+
 ## What this project does
 
 Use the agent to turn a short brief or rough notes into an editable Word document. It can draft project plans, meeting minutes, proposals, reports, and standard operating procedures. In the browser, you can see which tasks the agent completed, which sections it drafted, and which issues its review flagged. You can ask for changes in the same conversation before exporting the draft.
