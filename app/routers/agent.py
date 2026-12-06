@@ -10,7 +10,7 @@ from app.services.agent_service import AgentService, ServiceConfigError
 router = APIRouter(tags=["agent"], dependencies=[Depends(require_token)])
 
 
-def get_service(request: Request) -> AgentService:
+async def get_service(request: Request) -> AgentService:
     return request.app.state.agent_service
 
 

@@ -10,7 +10,7 @@ router = APIRouter(tags=["documents"], dependencies=[Depends(require_token)])
 
 
 @router.get("/documents/{filename}")
-async def download_document(filename: str, request: Request) -> FileResponse:
+def download_document(filename: str, request: Request) -> FileResponse:
     output_dir = request.app.state.settings.output_dir
     try:
         path = resolve_output_path(output_dir, filename)

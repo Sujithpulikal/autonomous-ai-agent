@@ -11,5 +11,5 @@ templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent.parent
 
 
 @router.get("/", response_class=HTMLResponse)
-async def index(request: Request) -> HTMLResponse:
+def index(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "index.html", {"app_name": "Document Agent"})
