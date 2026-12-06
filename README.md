@@ -6,7 +6,7 @@ The app uses LangGraph to run the drafting workflow, SQLite to save conversation
 
 ## Front page
 
-![Document Agent front page with starter prompts and the document composer](docs/images/document-agent.png)
+![Document Agent front page in dark mode with starter prompts and the document composer](docs/images/document-agent.png)
 
 ## What this project does
 
@@ -69,7 +69,7 @@ Send the token in the `Authorization: Bearer <token>` header. Operator tokens gr
 
 For example, here's how to create a website redesign plan in the browser.
 
-1. Open <http://127.0.0.1:8000> in your browser.
+1. Open <http://127.0.0.1:8000> in your browser. The backend starts your local browser session automatically, so you can go straight to the chat.
 2. Send this prompt in the chat.
 
    > Draft a three-month website redesign plan for the product team. Include objectives, milestones, owners, and a risk table. Use role names for owners where names are missing.
