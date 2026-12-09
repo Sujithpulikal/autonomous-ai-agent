@@ -7,6 +7,18 @@ The app uses LangGraph to run the drafting workflow, SQLite to save conversation
 ## Architecture
 
 ```mermaid
+flowchart LR
+    UI["Browser chat"] --> API["FastAPI"]
+    API --> Agent["LangGraph agent"]
+    Agent <--> Models["Groq / Gemini"]
+    Agent <--> State[("SQLite session state")]
+    Agent --> Export["Word export"]
+    Export -->|"Download via FastAPI"| UI
+```
+
+### Detailed workflow
+
+```mermaid
 flowchart TD
     Browser["Browser · Jinja2 and vanilla JavaScript"]
     API["FastAPI · JWT-protected agent and download routes"]
