@@ -6,11 +6,13 @@ The app uses LangGraph to run the drafting workflow, SQLite to save conversation
 
 ## Architecture
 
+The app uses one document agent. LangGraph coordinates its planning, drafting, review, and finalization steps.
+
 ```mermaid
 flowchart LR
     UI["Browser chat"] --> API["FastAPI"]
-    API --> Agent["LangGraph agent"]
-    Agent <--> Models["Groq / Gemini"]
+    API --> Agent["Document agent (LangGraph workflow)"]
+    Agent <--> Models["LLM providers (Groq, optional Gemini fallback)"]
     Agent <--> State[("SQLite session state")]
     Agent --> Export["Word export"]
     Export -->|"Download via FastAPI"| UI
