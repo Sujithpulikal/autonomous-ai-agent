@@ -4,9 +4,46 @@ A FastAPI app for drafting and revising Word documents through chat. Describe th
 
 The app uses LangGraph to run the drafting workflow, SQLite to save conversation state, and python-docx to generate Word files. The web interface uses Jinja2 and vanilla JavaScript.
 
-## Front page
+## Architecture
 
-![Document Agent front page in dark mode with starter prompts and the document composer](docs/images/document-agent.png)
+```mermaid
+flowchart TD
+    Browser["Browser · Jinja2 and vanilla JavaScript"]
+    API["FastAPI · JWT-protected agent and download routes"]
+    Service["Agent service"]
+    Database[("SQLite · session checkpoints")]
+    Models["LLM service · Groq primary, Gemini fallback"]
+    Word["python-docx"]
+    Files[("Generated Word files")]
+
+    Browser -->|"Chat or finalize · POST /agent"| API
+    Browser -->|"Download · GET /documents/{filename}"| API
+    API --> Service
+    API -->|"Serves export"| Files
+
+    subgraph Graph["LangGraph workflow"]
+        Understand["Understand request"]
+        Plan["Plan tasks"]
+        Execute["Draft or revise sections"]
+        Review["Review draft"]
+        Route{"Review outcome"}
+        Ready["Return draft summary"]
+        Reply["Answer question"]
+        Finalize["Finalize draft"]
+
+        Understand -->|"Draft or revise"| Plan
+        Understand -->|"Question"| Reply
+        Understand -->|"Finalize action"| Finalize
+        Plan --> Execute --> Review --> Route
+        Route -->|"Issues remain and revisions available"| Execute
+        Route -->|"Approved or revision limit reached"| Ready
+    end
+
+    Service --> Understand
+    Graph <-->|"Save and load session state"| Database
+    Graph -->|"Model calls"| Models
+    Finalize --> Word --> Files
+```
 
 ## What this project does
 
